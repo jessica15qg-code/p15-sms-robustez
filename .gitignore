@@ -1,0 +1,6 @@
+data/raw/
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+salidas_colab.zip

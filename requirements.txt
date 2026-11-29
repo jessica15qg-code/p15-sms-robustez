@@ -1,0 +1,6 @@
+# Versiones fijas con las que se generaron los resultados del repositorio.
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+PyYAML==6.0.3
+requests==2.34.2
