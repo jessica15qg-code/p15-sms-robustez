@@ -1,0 +1,71 @@
+{
+  "fuente": {
+    "url": "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip",
+    "doi": "10.24432/C5CC84",
+    "licencia": "CC BY 4.0",
+    "archivo_en_zip": "SMSSpamCollection",
+    "tamano_documentado": 5574
+  },
+  "sha256_zip": "052b4d16d1b1523a68a93a74bf4402aa0246e219d20d39532b4b4eb1ece249a1",
+  "sha256_SMSSpamCollection": "7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d",
+  "registros_leidos": 5574,
+  "diferencia_vs_documentado": 0,
+  "lineas_irregulares": [],
+  "caracteres_no_decodificables": 0,
+  "textos_con_etiqueta_en_conflicto": 0,
+  "duplicados_exactos_eliminados": 403,
+  "registros_tras_deduplicar": 5171,
+  "ham": 4518,
+  "spam": 653,
+  "porcentaje_spam": 12.63,
+  "familias": 5137,
+  "mensajes_con_marcador": {
+    "[URL]": 91,
+    "[EMAIL]": 7,
+    "[NUM]": 405
+  },
+  "longitud_caracteres_por_clase": {
+    "ham": {
+      "media": 70.9,
+      "mediana": 53.0,
+      "max": 910
+    },
+    "spam": {
+      "media": 137.7,
+      "mediana": 148.0,
+      "max": 223
+    }
+  },
+  "particiones": {
+    "train": {
+      "n": 3621,
+      "ham": 3164,
+      "spam": 457,
+      "porcentaje_del_total": 70.0,
+      "porcentaje_spam": 12.62,
+      "familias": 3595
+    },
+    "val": {
+      "n": 775,
+      "ham": 677,
+      "spam": 98,
+      "porcentaje_del_total": 15.0,
+      "porcentaje_spam": 12.65,
+      "familias": 772
+    },
+    "test": {
+      "n": 775,
+      "ham": 677,
+      "spam": 98,
+      "porcentaje_del_total": 15.0,
+      "porcentaje_spam": 12.65,
+      "familias": 770
+    },
+    "sha256_asignacion_id_particion": "3d86042ab6bfcea96fc939f9476c7d545010cd4528b6c3913a3f14fe8a497f3b",
+    "verificacion": {
+      "familias_compartidas": 0,
+      "textos_compartidos": 0
+    },
+    "semilla": 42
+  }
+}
