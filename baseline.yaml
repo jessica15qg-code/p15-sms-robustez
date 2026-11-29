@@ -1,0 +1,24 @@
+# M0 (baseline): TF-IDF de palabras (1-2 gramos) + regresión logística con ponderación por clase.
+nombre: "M0_tfidf_palabras_rl"
+semilla: 42
+vectorizador:
+  analyzer: "word"
+  ngram_range: [1, 2]
+  lowercase: true
+  sublinear_tf: true
+  min_df: 1
+clasificador:
+  tipo: "LogisticRegression"
+  solver: "liblinear"
+  class_weight: "balanced"
+  max_iter: 1000
+  rejilla_C: [0.1, 1.0, 10.0]          # se elige en validación por F1 macro
+umbral: 0.5                            # fijado de antemano (protocolo H2)
+evaluacion:
+  bootstrap_replicas: 2000
+  bootstrap_semilla: 42
+  nivel_confianza: 0.95
+salidas:
+  metricas: "results/baseline_validacion.json"
+  rejilla: "results/baseline_rejilla_C.csv"
+  predicciones: "results/baseline_predicciones_validacion.csv"
