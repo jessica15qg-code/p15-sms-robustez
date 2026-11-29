@@ -1,0 +1,92 @@
+{
+  "sistema": "M0_tfidf_palabras_rl",
+  "particion_evaluada": "val",
+  "conjunto_prueba_usado": false,
+  "n_train": 3621,
+  "n_val": 775,
+  "C_elegido": 1.0,
+  "criterio_seleccion": "F1 macro en validación",
+  "umbral": 0.5,
+  "n_caracteristicas": 37871,
+  "metricas": {
+    "recall_spam": 0.9183673469387755,
+    "precision_spam": 0.9782608695652174,
+    "f1_spam": 0.9473684210526315,
+    "recall_ham": 0.9970457902511078,
+    "precision_ham": 0.9882869692532943,
+    "f1_ham": 0.9926470588235294,
+    "f1_macro": 0.9700077399380804,
+    "fpr": 0.0029542097488921715,
+    "exactitud": 0.9870967741935484,
+    "pr_auc_spam": 0.9723743602112123,
+    "matriz_confusion": {
+      "tn": 675,
+      "fp": 2,
+      "fn": 8,
+      "tp": 90
+    }
+  },
+  "ic95_bootstrap_por_familia": {
+    "recall_spam": {
+      "inferior": 0.8586956521739131,
+      "superior": 0.9700074257425741
+    },
+    "fpr": {
+      "inferior": 0.0,
+      "superior": 0.007451842872077762
+    },
+    "f1_macro": {
+      "inferior": 0.9491527022903148,
+      "superior": 0.9874627200945866
+    }
+  },
+  "configuracion": {
+    "nombre": "M0_tfidf_palabras_rl",
+    "semilla": 42,
+    "vectorizador": {
+      "analyzer": "word",
+      "ngram_range": [
+        1,
+        2
+      ],
+      "lowercase": true,
+      "sublinear_tf": true,
+      "min_df": 1
+    },
+    "clasificador": {
+      "tipo": "LogisticRegression",
+      "solver": "liblinear",
+      "class_weight": "balanced",
+      "max_iter": 1000,
+      "rejilla_C": [
+        0.1,
+        1.0,
+        10.0
+      ]
+    },
+    "umbral": 0.5,
+    "evaluacion": {
+      "bootstrap_replicas": 2000,
+      "bootstrap_semilla": 42,
+      "nivel_confianza": 0.95
+    },
+    "salidas": {
+      "metricas": "results/baseline_validacion.json",
+      "rejilla": "results/baseline_rejilla_C.csv",
+      "predicciones": "results/baseline_predicciones_validacion.csv"
+    }
+  },
+  "entorno": {
+    "fecha_utc": "2026-11-29T23:03:06+00:00",
+    "python": "3.13.18",
+    "plataforma": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "procesador": "x86_64",
+    "paquetes": {
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scikit-learn": "1.9.1",
+      "PyYAML": "6.0.3",
+      "requests": "2.34.2"
+    }
+  }
+}
