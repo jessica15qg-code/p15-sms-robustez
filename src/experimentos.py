@@ -106,7 +106,7 @@ def elegir_p(tabla: pd.DataFrame, modelo: str, max_fpr: float) -> float:
     for p, g in t[t.aumento == "con"].groupby("p"):
         g = g.set_index("variacion")
         ok = bool(((g.fpr_var - base.reindex(g.index)) <= max_fpr + 1e-12).all())
-        cands.append((not ok, g.caida.mean(), p))
+        cands.append((not ok, round(float(g.caida.mean()), 6), p))  # empate exacto: gana la p menor
     return sorted(cands)[0][2]
 
 
