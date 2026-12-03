@@ -1,115 +1,103 @@
-# P15 · Robustez de clasificadores de SMS ante variaciones lingüísticas
+# Ficha de datos · SMS Spam Collection (P15)
 
-Proyecto final de Procesamiento de Lenguaje Natural · Licenciatura en Ciencia de Datos · UPIIT–IPN, 2026
-Docente: Ricardo Ramos Aguilar
+## Fuente y licencia
 
-| Integrante | Rol principal |
+| Campo | Valor |
 |---|---|
-| Jessica Quiroz García | Implementación: datos, particiones, modelos, experimentación y repositorio |
-| Saúl Gael Espinosa Tlatelpa | Verificación de reproducibilidad: ejecución independiente de `run_all` y revisión de resultados |
-| Jimena Rosete Flores | Revisión de documentación: ficha de datos, README, bitácora de IA y redacción del artículo |
+| Nombre | SMS Spam Collection |
+| Autores | Tiago A. Almeida y José María Gómez Hidalgo (2011) |
+| Repositorio | UCI Machine Learning Repository |
+| DOI | [10.24432/C5CC84](https://doi.org/10.24432/C5CC84) |
+| URL de descarga | https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip |
+| Licencia | CC BY 4.0: permite el uso académico y la redistribución con atribución |
+| Idioma | Inglés |
+| Tarea | Clasificación binaria de SMS: `ham` (legítimo) o `spam` |
 
-Todos los integrantes deben conocer el proyecto completo (R1). Las aportaciones de cada integrante se registran en el historial de commits y en `docs/bitacora_IA.md`.
+**Cita:** Almeida, T.A., Gómez Hidalgo, J.M.: SMS Spam Collection. UCI Machine Learning Repository (2011). https://doi.org/10.24432/C5CC84
 
-**Pregunta.** ¿Qué efecto tienen la representación (léxica de palabras, léxica de caracteres o contextual) y el entrenamiento aumentado sobre la caída de recall de spam y el cambio de FPR cuando los mensajes de prueba presentan variaciones textuales controladas?
+## Obtención
 
-## Estado
+`python run_all.py` (o `python -m src.datos`) descarga el `.zip` oficial en `data/raw/`, que no se versiona. Luego extrae `SMSSpamCollection`, registra su SHA256 en `data/processed/resumen_datos.json` y compara el número de registros con el tamaño documentado.
 
-| Hito | Contenido | Estado |
-|---|---|---|
-| H1 | Ficha del problema y verificación del corpus (`notebooks/H1_Verificacion.ipynb`) | Entregado |
-| H2 | Protocolo | Entregado |
-| H3 | Datos preparados, ficha de datos, particiones congeladas y baseline evaluado en validación | Entregado |
-| **H4** | **Variaciones V1–V4, M1 (TF-IDF caracteres + SVM), M2 (DistilBERT), aumento, tabla principal y pruebas en validación** | **Este repositorio** |
+- SHA256 de `SMSSpamCollection`: `7d039a24a6083ed9ef0f806ebad56bbb976e3aeb8de05669173bfdc4996c239d`
+- El formato es una línea por mensaje: `etiqueta<TAB>texto`. El lector une al mensaje anterior cualquier línea sin etiqueta; en esta versión no hay ninguna.
 
-## Reproducir
+## Tamaño y distribución
 
-**Google Colab con GPU** (experimentos completos): abrir `notebooks/H4_Colab_GPU.ipynb`, activar GPU T4 y ejecutar todas las celdas (45–75 min).
+| | Mensajes | ham | spam | % spam |
+|---|---:|---:|---:|---:|
+| Archivo original | 5,574 | 4,827 | 747 | 13.40 |
+| Tras eliminar 403 duplicados exactos | **5,171** | **4,518** | **653** | **12.63** |
 
-**Local, CPU** (Python 3.11 o superior, ~30 s):
+- Textos con etiquetas en conflicto (mismo texto, distinta etiqueta): 0.
+- Familias de mensaje: 5,137.
+- Longitud en caracteres: ham con media 70.9 y mediana 53 (máximo 910); spam con media 137.7 y mediana 148 (máximo 223).
+- **Desbalance:** el spam es el 12.6% de los mensajes, por eso se reportan recall de spam, FPR y F1 macro, y no la exactitud como métrica principal.
 
-```bash
-python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-python run_all.py                    # H3 + H4; M2 (DistilBERT) y V4 (paráfrasis) se leen de las salidas en caché
-python run_all.py --zip RUTA.zip     # alternativa sin red, con el .zip de UCI ya descargado
-python run_all.py --generar-v4 --entrenar-m2    # regenera V4 y reentrena DistilBERT (requiere GPU)
-```
+## Anotación
 
-`run_all.py` ejecuta, en orden:
+Las etiquetas son las originales del corpus (ham/spam), asignadas por sus autores. En el H3 no se re-anota nada, así que el acuerdo κ no aplica todavía. La etiqueta `spam` no equivale a phishing (*smishing*): incluye promociones, concursos y servicios de tarificación adicional.
 
-1. **H3.** `src/datos.py` (descarga, verificación, deduplicación, anonimización y familias), `src/particiones.py` (70/15/15 estratificada y agrupada por familia) y `src/baseline.py` (M0).
-2. **H4.** `src/variaciones.py` (V1–V3 y su versión de intensidad alta), `src/parafrasis.py` (V4 con LLM; opcional), `src/experimentos.py` (M0, M1 y M2 sin/con aumento; tabla principal; pruebas de hipótesis) y `src/kappa.py` (acuerdo de la revisión manual de V4).
+## Preprocesamiento (`src/datos.py`)
 
-M0 y M1 son deterministas. DistilBERT y la paráfrasis con LLM se ejecutan en GPU; sus salidas (predicciones por mensaje y paráfrasis) se versionan en `results/h4/predicciones/` y `data/variaciones/`, de modo que todas las tablas y pruebas se regeneran en CPU sin reentrenar.
+1. Lectura y unión de líneas irregulares.
+2. **Deduplicación** de pares (etiqueta, texto) exactos, conservando la primera aparición. Se eliminaron 403.
+3. **Familia**: texto original en minúsculas, dígitos → `0` y espacios colapsados. Así, «You have 1 new message. Please call 08718738034.» y «… call 08712400200.» quedan en la misma familia.
+4. **Anonimización** con expresiones regulares: URLs → `[URL]` (91 mensajes), correos → `[EMAIL]` (7) y secuencias numéricas de 6 o más caracteres, como teléfonos → `[NUM]` (405).
 
-## Estructura
+## Tratamiento de datos personales
 
-```
-configs/            datos.yaml · baseline.yaml (M0) · variaciones.yaml (V1–V4) · experimentos.yaml (M1, M2, aumento, estadística)
-data/README.md      ficha de datos: obtención, licencia, tamaño, distribución, datos personales y variaciones
-data/processed/     sms_particionado.csv (corpus anonimizado con su partición) · resumen_datos.json
-data/variaciones/   variaciones_v1_v3.csv · V4_parafrasis.csv · revision_V4_revisor_A_Saul.csv / _B_Jimena.csv (revisión manual, κ)
-src/                datos · particiones · baseline · variaciones · parafrasis · modelos · experimentos · evaluacion · kappa · utils
-notebooks/          H1_Verificacion · H3_Reproducir_en_Colab · H4_Colab_GPU
-results/            H3: baseline_*.json/csv · H4: results/h4/ (tabla_principal.csv/.md, pruebas.json, predicciones/, ...)
-docs/               bitacora_IA.md
-articulo/           borrador LNCS (main.tex, referencias.bib)
-run_all.py          pipeline completo con un comando
-```
+El corpus es público, pero contiene teléfonos, enlaces y nombres de pila de personas privadas. Se aplican estas medidas:
 
-## Diseño experimental del H4
+- Teléfonos, URLs y correos se sustituyen por marcadores antes de modelar y de publicar. El CSV procesado solo contiene el texto anonimizado.
+- Los nombres de pila no se eliminan automáticamente, porque son parte del lenguaje natural de los mensajes. Cualquier ejemplo que se cite en el artículo o en la presentación se revisa a mano para quitar nombres.
+- No se abren ni se resuelven los enlaces de los mensajes.
+- Los códigos cortos de 5 dígitos o menos, como los números de servicios de SMS premium, se conservan: no identifican a personas y son una señal propia del spam.
 
-| Sistema | Representación | Clasificador | Selección en validación |
-|---|---|---|---|
-| M0 (baseline) | TF-IDF de palabras 1–2 | Regresión logística, `class_weight=balanced` | C = 1.0 (H3) |
-| M1 | TF-IDF de caracteres 3–5 (`char_wb`) | SVM lineal, `class_weight=balanced` | C ∈ {0.1, 1, 10} por F1 macro |
-| M2 | DistilBERT base uncased | Ajuste fino, 3 épocas, lote 16, long. 128 | lr ∈ {2e-5, 3e-5} (semilla 42); semillas 42, 123 y 2026 |
+## Particiones (`src/particiones.py`)
 
-- **Variaciones** (solo sobre texto anonimizado; los marcadores no se tocan): V1 ortográfica, V2 ofuscación, V3 sinónimos de WordNet, V4 paráfrasis con Qwen2.5-1.5B-Instruct con control de calidad (similitud ≥ 0.70, sin enlaces ni dígitos nuevos). Extensión exploratoria: V1a–V3a con intensidad alta (40–60% de las palabras), solo para evaluar.
-- **Aumento (+A)**: a una proporción p de train se agrega una copia variada. Esquema «dejar una fuera»: el modelo que se evalúa en Vk se aumenta solo con las demás familias de V1–V3; V4 nunca se usa para aumentar. p ∈ {25%, 50%} se elige en validación para M0 y M1 (menor caída media sin subir el FPR más de 1 pp); M2 usa la p de M1 por costo de cómputo (desviación documentada).
-- **Métricas**: caída de recall de spam = recall(original) − recall(variado) y ΔFPR sobre los mismos mensajes, con IC 95% por bootstrap de familias; las semillas de M2 se promedian dentro de cada réplica.
-- **Pruebas**: permutación pareada unilateral (10,000) con corrección de Holm sobre V1–V4. H1: caída(M2) < caída(M0). H2: caída(con A) < caída(sin A) y FPR variado +≤1 pp. En M2 se reporta el mayor p entre semillas.
-
-## Resultados H3
-
-**Datos** (detalle en [`data/README.md`](data/README.md)): se leyeron 5,574 mensajes, igual al tamaño documentado. Se eliminaron 403 duplicados exactos y quedan **5,171 mensajes**: 4,518 ham y 653 spam (12.63%), agrupados en 5,137 familias, sin textos con etiqueta en conflicto.
+La partición es 70/15/15 con `StratifiedGroupKFold` (20 bloques: 14 para train, 3 para val y 3 para test), **estratificada por clase y agrupada por familia**, con semilla 42.
 
 | Partición | Mensajes | ham | spam | % spam | Familias |
 |---|---:|---:|---:|---:|---:|
-| train | 3,621 (70%) | 3,164 | 457 | 12.62 | 3,595 |
-| val | 775 (15%) | 677 | 98 | 12.65 | 772 |
-| test | 775 (15%) | 677 | 98 | 12.65 | 770 |
+| train | 3,621 | 3,164 | 457 | 12.62 | 3,595 |
+| val | 775 | 677 | 98 | 12.65 | 772 |
+| test | 775 | 677 | 98 | 12.65 | 770 |
 
-Ninguna familia ni ningún texto aparecen en más de una partición; el código lo verifica con un `assert`.
+- Se verifica con `assert`: 0 familias compartidas, 0 textos compartidos y 0 duplicados.
+- La huella SHA256 de la asignación id→partición es `3d86042ab6bfcea96fc939f9476c7d545010cd4528b6c3913a3f14fe8a497f3b`. Si cambia, las particiones dejaron de estar congeladas.
+- El conjunto de prueba se usa una sola vez, al final del proyecto.
 
-**Baseline M0 en validación**: TF-IDF de palabras (1–2 gramos, *sublinear tf*) + regresión logística (liblinear, `class_weight="balanced"`), con C elegido en validación por F1 macro y umbral 0.5.
+## Archivos
 
-| Métrica (val, n = 775) | Valor | IC 95% bootstrap por familia |
-|---|---:|---|
-| Recall spam | 0.918 | [0.859, 0.970] |
-| FPR | 0.003 | [0.000, 0.007] |
-| F1 macro | 0.970 | [0.949, 0.988] |
-| Precisión spam | 0.978 | |
-| PR-AUC spam | 0.972 | |
+`data/processed/sms_particionado.csv` (UTF-8) tiene estas columnas:
 
-Matriz de confusión: TN 675, FP 2, FN 8, TP 90. El C elegido es 1.0; C = 10 empata en F1 macro y se conserva el primero de la rejilla, el más regularizado (ver `results/baseline_rejilla_C.csv`). **El conjunto de prueba no se ha usado**: se evaluará una sola vez con la configuración congelada.
+| Columna | Descripción |
+|---|---|
+| `id` | Posición del mensaje en el archivo original (0-based) |
+| `etiqueta` | `ham` o `spam` |
+| `y` | 1 = spam, 0 = ham |
+| `particion` | `train`, `val` o `test` |
+| `familia` | Clave de familia, usada para agrupar y para el bootstrap |
+| `texto` | Mensaje anonimizado; entrada de los modelos |
 
-## Resultados H4 (validación)
+`data/processed/resumen_datos.json` guarda todos los conteos anteriores, las huellas SHA256 y la verificación de las particiones.
 
-Ver [`results/h4/tabla_principal.md`](results/h4/tabla_principal.md), generado por `run_all.py`.
+## Variaciones controladas (H4)
 
-## Decisiones de preprocesamiento
+Generadas por `src/variaciones.py` y `src/parafrasis.py` a partir del texto anonimizado; los marcadores `[URL]`, `[EMAIL]` y `[NUM]` nunca se modifican. Cada mensaje usa un generador aleatorio derivado de (semilla 42, variación, id), así que el resultado no depende del orden.
 
-- **Deduplicación**: se eliminan los pares (etiqueta, texto) repetidos y se conserva la primera aparición, para cumplir E4.
-- **Familias**: los textos idénticos tras pasar a minúsculas, reemplazar dígitos por 0 y colapsar espacios forman una familia. La partición agrupa por familia, de modo que las variantes con distinto número o premio no se filtran entre particiones.
-- **Anonimización**: URLs, correos y secuencias numéricas de 6 o más caracteres se sustituyen por `[URL]`, `[EMAIL]` y `[NUM]`. Los modelos se entrenan con el texto anonimizado, y las variaciones V1–V4 conservan esos marcadores.
-- La métrica principal no es la exactitud, por el desbalance de clases (12.6% spam).
+| Archivo | Contenido |
+|---|---|
+| `data/variaciones/variaciones_v1_v3.csv` | V1, V2, V3 para train, val y test; V1a, V2a, V3a (intensidad alta) para val y test. Columnas: `id`, `particion`, `variacion`, `texto_variado`, `cambiado`, `valido` |
+| `data/variaciones/V4_parafrasis.csv` | Paráfrasis con Qwen2.5-1.5B-Instruct (val y test) con `valido`, `motivo_rechazo` y `similitud` |
+| `data/variaciones/revision_V4_revisor_A_Saul.csv`, `..._B_Jimena.csv` | Los mismos 50 pares válidos, uno por revisor, para la revisión manual independiente (κ de Cohen) |
 
-## Datos y licencia
+Las paráfrasis se derivan exclusivamente de mensajes públicos del corpus y no agregan enlaces, números, marcas ni instrucciones nuevas: no son mensajes fraudulentos utilizables. Se usan solo para evaluar la robustez de los filtros.
 
-SMS Spam Collection (Almeida y Gómez Hidalgo, 2011), UCI Machine Learning Repository, [doi:10.24432/C5CC84](https://doi.org/10.24432/C5CC84), licencia CC BY 4.0. El corpus procesado se redistribuye anonimizado y con atribución, como permite la licencia.
+## Limitaciones
 
-## Uso de IA
-
-Registrado en [`docs/bitacora_IA.md`](docs/bitacora_IA.md).
+- Corpus de 2011, principalmente de Reino Unido y Singapur, solo en inglés: no representa el spam actual ni otros idiomas.
+- Las etiquetas ham/spam no distinguen el phishing, así que no se atribuye intención de fraude a la clase positiva.
+- Es posible que los modelos preentrenados (DistilBERT) hayan visto este corpus público durante su preentrenamiento.
+- V3 sustituye sinónimos de WordNet sin desambiguar el sentido, por lo que algunas sustituciones alteran la gramática o el matiz; V4 depende de un LLM cuyas salidas se filtran, pero no se revisan todas a mano.
