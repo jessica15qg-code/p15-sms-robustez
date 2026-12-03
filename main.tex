@@ -1,0 +1,179 @@
+% Borrador H4 (secciones 1–5). Plantilla oficial Springer LNCS (llncs.cls, splncs04.bst) sin modificaciones.
+% Compilar en Overleaf con la plantilla "Springer Lecture Notes in Computer Science": pdfLaTeX + BibTeX.
+\documentclass[runningheads]{llncs}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{url}
+
+\begin{document}
+
+\title{Robustez de clasificadores de SMS ante variaciones lingüísticas controladas}
+\titlerunning{Robustez de clasificadores de SMS ante variaciones lingüísticas}
+\author{Saúl Gael Espinosa Tlatelpa \and Jessica Quiroz García \and Jimena Rosete Flores}
+\authorrunning{S. G. Espinosa Tlatelpa et al.}
+\institute{Unidad Profesional Interdisciplinaria de Ingeniería campus Tlaxcala,\\
+Instituto Politécnico Nacional, Tlaxcala, México}
+
+\maketitle
+
+\begin{abstract}
+% BORRADOR: el resumen final (150–250 palabras) incluirá el resultado cuantitativo principal en el conjunto de prueba.
+Los filtros de spam para SMS reportan exactitudes cercanas al 99\% en el corpus SMS Spam Collection, pero se evalúan sobre mensajes con la misma redacción que vieron al entrenar. Este trabajo mide cuánto pierden tres clasificadores ---TF-IDF de palabras con regresión logística, TF-IDF de caracteres con SVM lineal y DistilBERT--- cuando los mensajes se modifican de forma controlada mediante errores ortográficos, ofuscación de caracteres, sustitución de sinónimos y paráfrasis generadas por un modelo de lenguaje, y si el entrenamiento aumentado reduce esa pérdida sin bloquear más mensajes legítimos. Sobre 5,171 mensajes deduplicados, con particiones agrupadas por familias de mensajes casi idénticos, se compara la caída de recall de spam y el cambio en la tasa de falsos positivos en pares original--variado, con intervalos por bootstrap y pruebas de permutación pareadas. [Resultados y conclusión: se completan en la versión final.]
+\keywords{Detección de spam \and SMS \and Robustez \and Aumento de datos \and DistilBERT}
+\end{abstract}
+
+%=====================================================================
+\section{Introducción y planteamiento del problema}
+%=====================================================================
+El spam por SMS sigue siendo un vector de fraude y molestia, y su detección automática es un problema clásico de clasificación de textos cortos. En el corpus público más usado, el SMS Spam Collection~\cite{uci}, los trabajos recientes reportan exactitudes superiores al 99\%~\cite{ghourabi,shen,uddin}. Estas cifras, sin embargo, se obtienen sobre particiones aleatorias de una misma distribución: los mensajes de prueba están escritos igual que los de entrenamiento, e incluso pueden repetirse casi literalmente.
+
+En la práctica, los emisores de spam alteran la escritura para evadir los filtros: cambian letras, insertan símbolos, sustituyen palabras o reescriben el mensaje completo, tarea que hoy puede automatizarse con modelos de lenguaje. Se ha observado que tanto modelos de aprendizaje automático como servicios comerciales anti-spam son susceptibles a estas técnicas evasivas~\cite{salman}. Medir la robustez exige separar dos errores con costos distintos: el spam que deja de detectarse (recall) y los mensajes legítimos que se bloquean (tasa de falsos positivos, FPR).
+
+\textbf{Pregunta de investigación.} ¿Qué efecto tienen la representación ---léxica de palabras, léxica de caracteres o contextual--- y el entrenamiento aumentado sobre la caída de recall de spam y el cambio de FPR cuando los mensajes presentan variaciones textuales controladas?
+
+\textbf{Hipótesis.} \emph{H1}: la caída de recall de DistilBERT es menor que la del baseline léxico. \emph{H2}: el entrenamiento aumentado reduce la caída de recall de un mismo modelo sin aumentar el FPR sobre mensajes legítimos variados en más de un punto porcentual. Como hipótesis exploratoria, los n-gramas de caracteres son más robustos que los de palabras ante errores ortográficos y ofuscación.
+
+\textbf{Contribuciones.} (i) Un conjunto de evaluación pareado y reproducible con cuatro familias de variación (V1--V4) derivado del SMS Spam Collection; (ii) una comparación de tres representaciones con intervalos de confianza por bootstrap de familias y pruebas de permutación pareadas; y (iii) una ablación del aumento de datos con un esquema de \emph{dejar una variación fuera}, que evita evaluar con el mismo tipo de perturbación usado al entrenar.
+
+%=====================================================================
+\section{Trabajos relacionados}
+%=====================================================================
+La Tabla~\ref{tab:relacionados} resume los trabajos más cercanos. La línea dominante combina representaciones contextuales con clasificadores o ensambles: embeddings de GPT-3 con ensamble~\cite{ghourabi}, BERT con redes convolucionales sobre grafos~\cite{shen}, modelos Transformer ajustados con análisis de explicabilidad~\cite{uddin} y BERT con Bi-LSTM y aumento por redes generativas en un escenario multilingüe~\cite{filali}. Maheshwari et al.~\cite{maheshwari} proponen un corpus multiclase y muestran la ventaja de las representaciones bidireccionales frente a rasgos manuales.
+
+El aumento de datos aparece como respuesta al desbalance y a la escasez de ejemplos~\cite{anidjar,filali}, no como herramienta de robustez. Johari et al.~\cite{johari} comparan diez corpus de SMS y advierten que la calidad y la antigüedad de los datos condicionan las conclusiones. El trabajo más cercano a nuestra pregunta es el de Salman et al.~\cite{salman}, que evalúa técnicas evasivas sobre modelos superficiales, profundos y servicios anti-spam en un corpus nuevo y encuentra que todos son vulnerables.
+
+\begin{table}[t]
+\caption{Trabajos relacionados. Los resultados se transcriben tal como los reporta cada artículo y no son comparables entre sí por diferencias de datos y protocolo.}
+\label{tab:relacionados}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{@{}l X X l l@{}}
+\toprule
+Trabajo & Datos & Método & Resultado reportado & Robustez \\
+\midrule
+\cite{ghourabi} 2023 & UCI & Embeddings GPT-3 + ensamble & Exactitud 99.91\% & No \\
+\cite{maheshwari} 2024 & UCI + corpus multiclase & BERT vs.\ rasgos manuales & +15--30\% exactitud & No \\
+\cite{anidjar} 2024 & SMS de fraude y spam & Extensión tipo GAN (OOD) & $>$25\% mejora relativa & Aumento \\
+\cite{salman} 2024 & Corpus nuevo ($>$68 mil) & Modelos y servicios anti-spam & Todos vulnerables & Evasión \\
+\cite{johari} 2025 & 10 corpus SMS & Árbol de decisión, NB & Recomendación de corpus & No \\
+\cite{shen} 2025 & 2 benchmarks & BERT + 3 GCN & Exactitud 99.28\% / 93.78\% & No \\
+\cite{uddin} 2025 & UCI & Transformers + explicabilidad & Exactitud $>$99\% & No \\
+\cite{filali} 2026 & UCI + multilingüe & BERT + Bi-LSTM + GAN & F1 97.61\% / 94.44\% & Aumento \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Brecha.} En los trabajos revisados no encontramos una comparación entre representaciones léxicas y contextuales que mida a la vez la caída de recall y el cambio de FPR sobre pares original--variado, con particiones agrupadas para evitar fuga entre mensajes casi idénticos y con un aumento evaluado sobre variaciones distintas de las usadas al entrenar. Además, la mayoría reporta exactitud, una métrica poco informativa cuando el spam es alrededor del 13\% de los mensajes.
+
+%=====================================================================
+\section{Materiales y metodología}
+%=====================================================================
+\subsection{Corpus, limpieza y particiones}
+Se usa el SMS Spam Collection~\cite{uci} (inglés, licencia CC~BY~4.0), descargado por script desde el repositorio UCI y verificado con su huella SHA-256. De los 5,574 mensajes (4,827 ham y 747 spam) se eliminan 403 duplicados exactos y quedan 5,171 (4,518 ham y 653 spam, 12.63\% spam), sin textos con etiquetas en conflicto. Las URLs, los correos y las secuencias numéricas de seis o más caracteres se sustituyen por los marcadores \texttt{[URL]}, \texttt{[EMAIL]} y \texttt{[NUM]}; los modelos se entrenan con este texto anonimizado.
+
+Definimos una \emph{familia de mensaje} como el conjunto de textos idénticos tras pasar a minúsculas, reemplazar cada secuencia de dígitos por 0 y colapsar espacios; así, plantillas de spam que solo cambian de número telefónico quedan juntas (5,137 familias). La partición 70/15/15 se obtiene con \texttt{StratifiedGroupKFold} (20 bloques, semilla 42), estratificada por clase y agrupada por familia, y se verifica que ninguna familia ni texto aparezca en dos particiones (Tabla~\ref{tab:particiones}).
+
+\begin{table}[t]
+\caption{Particiones (estratificadas por clase y agrupadas por familia).}
+\label{tab:particiones}
+\centering\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Partición & Mensajes & ham & spam & \% spam & Familias \\
+\midrule
+Entrenamiento & 3,621 & 3,164 & 457 & 12.62 & 3,595 \\
+Validación & 775 & 677 & 98 & 12.65 & 772 \\
+Prueba & 775 & 677 & 98 & 12.65 & 770 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Variaciones controladas}
+Cada mensaje de validación y prueba genera un par (original, variado) por familia de variación (Tabla~\ref{tab:variaciones}). Los marcadores nunca se modifican, y cada mensaje usa un generador aleatorio derivado de (semilla, variación, identificador), de modo que el resultado no depende del orden de procesamiento. V1--V3 se generan también para entrenamiento, para el aumento; V4 solo se usa para evaluar.
+
+\begin{table}[t]
+\caption{Familias de variación. La intensidad es la proporción de palabras modificadas por mensaje.}
+\label{tab:variaciones}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\toprule
+Familia & Transformación & Ejemplo \\
+\midrule
+V1 Ortográfica & Intercambio, omisión o duplicación de letras interiores en 10--20\% de las palabras de 4 o más letras & \emph{Text} $\to$ \emph{Txet} \\
+V2 Ofuscación & Leetspeak (a$\to$4, e$\to$3, o$\to$0\ldots), homoglifos cirílicos o separadores dentro de 10--20\% de las palabras & \emph{Cost} $\to$ \emph{C o s t} \\
+V3 Léxica & Hasta 20\% de las palabras de contenido sustituidas por sinónimos de WordNet~\cite{wordnet} de la misma categoría gramatical & \emph{prize} $\to$ \emph{award} \\
+V4 Paráfrasis & Reescritura con Qwen2.5-1.5B-Instruct~\cite{qwen25} (temperatura 0.7, top-$p$ 0.9), con instrucción de conservar significado y marcadores & Otra redacción \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Las paráfrasis V4 pasan un control de calidad automático: se descartan las vacías o idénticas, las que pierden o agregan marcadores, las que agregan enlaces o dígitos ausentes en el original y las de similitud coseno menor que 0.70 con Sentence-Transformers~\cite{sbert} (all-MiniLM-L6-v2). Dos integrantes revisan de forma independiente 50 pares válidos y se reporta el acuerdo con la $\kappa$ de Cohen. Como análisis exploratorio, no previsto en el protocolo, se generan versiones de intensidad alta de V1--V3 (V1a--V3a: 40--60\% de las palabras), que solo se usan para evaluar.
+
+Por razones éticas, las variaciones se derivan exclusivamente de mensajes públicos del corpus, conservan los marcadores y no agregan enlaces, números, marcas ni instrucciones; no constituyen mensajes fraudulentos utilizables.
+
+\subsection{Métricas}
+Con spam como clase positiva, $\mathrm{Recall}=\frac{TP}{TP+FN}$ y $\mathrm{FPR}=\frac{FP}{FP+TN}$. Para cada variación $V_k$, sobre los mismos mensajes de validación,
+\begin{equation}
+\mathrm{Ca\acute{\i}da}_k=\mathrm{Recall}(\text{original})-\mathrm{Recall}(V_k),\qquad
+\Delta\mathrm{FPR}_k=\mathrm{FPR}(V_k)-\mathrm{FPR}(\text{original}).
+\end{equation}
+Se reportan además el F1 macro y las métricas por clase. La exactitud no se usa como métrica principal por el desbalance. Los intervalos de confianza al 95\% se obtienen con 2,000 réplicas de bootstrap que remuestrean familias completas; para DistilBERT, en cada réplica se promedian las tres semillas.
+
+\subsection{Pruebas de hipótesis}
+Cada hipótesis se evalúa por variación con una prueba de permutación pareada unilateral (10,000 permutaciones): en cada permutación se intercambian, mensaje por mensaje, las predicciones original y variada de los dos sistemas comparados, y el estadístico es la diferencia de caídas. Las cuatro variaciones se corrigen con el procedimiento de Holm~\cite{holm} ($\alpha=0.05$). En H2 se exige además que el FPR sobre ham variado no aumente más de un punto porcentual. Para DistilBERT la prueba se repite con cada semilla y se reporta el mayor valor $p$, un criterio conservador.
+
+%=====================================================================
+\section{Diseño e implementación}
+%=====================================================================
+\subsection{Sistemas}
+\textbf{M0 (baseline):} TF-IDF de unigramas y bigramas de palabras (\emph{sublinear tf}) con regresión logística (liblinear, pesos balanceados por clase). \textbf{M1:} TF-IDF de n-gramas de 3 a 5 caracteres dentro de cada palabra (\texttt{char\_wb}, frecuencia mínima 2) con SVM lineal y pesos balanceados; la hipótesis es que los n-gramas de caracteres conservan parte de la señal cuando una palabra se altera. \textbf{M2:} DistilBERT base uncased~\cite{distil}, una versión destilada de BERT~\cite{bert}, ajustado para clasificación binaria con una capa lineal sobre el token \texttt{[CLS]}.
+
+\subsection{Entrenamiento aumentado}
+Para el aumento (+A), a una proporción $p$ de los mensajes de entrenamiento se agrega una copia variada con la misma etiqueta, eligiendo al azar la familia de variación. Para no evaluar con la misma perturbación que se vio al entrenar, se usa un esquema de \emph{dejar una fuera}: el modelo que se evalúa en $V_k$ ($k\in\{1,2,3\}$) se aumenta solo con las otras dos familias de V1--V3, y el que se evalúa en V4 se aumenta con V1--V3. Así, cada sistema aumentado da lugar a cuatro modelos entrenados.
+
+\subsection{Implementación y reproducibilidad}
+El sistema está implementado en Python con scikit-learn, PyTorch y Hugging Face Transformers, y se organiza en módulos de datos, particiones, variaciones, paráfrasis, modelos, evaluación y experimentos, con la configuración en archivos YAML. Un único comando (\texttt{run\_all.py}) descarga el corpus, regenera particiones, variaciones, modelos, tablas y pruebas. M0 y M1 son deterministas; para DistilBERT y la paráfrasis, que requieren GPU, el repositorio versiona las predicciones por mensaje y las paráfrasis generadas, de modo que todas las tablas y pruebas se regeneran en CPU sin reentrenar. El conjunto de prueba no se usa durante el desarrollo: se evalúa una sola vez con la configuración congelada en validación.
+
+\textbf{Desviaciones respecto al protocolo.} (i) Por costo de cómputo, DistilBERT usa la proporción de aumento elegida para M1 en lugar de seleccionarla de forma independiente. (ii) Se agrega el análisis exploratorio de intensidad alta (V1a--V3a), solo de evaluación, porque con la intensidad prevista las variaciones V1--V3 alteraron poco las predicciones de M0 y M1 en validación.
+
+%=====================================================================
+\section{Configuración experimental}
+%=====================================================================
+Los hiperparámetros se eligen únicamente en validación con los mensajes originales y el F1 macro como criterio (Tabla~\ref{tab:hiper}); en caso de empate se conserva el valor más regularizado. La proporción de aumento $p\in\{25\%,50\%\}$ se elige para M0 y M1 como la de menor caída media sobre V1--V4 entre las que no aumentan el FPR variado más de un punto porcentual; ese barrido constituye el análisis de sensibilidad. Los modelos se entrenan con las semillas 42, 123 y 2026 (DistilBERT) o 42 (M0 y M1, deterministas), y se reportan la media y la desviación estándar sin seleccionar la mejor semilla. El umbral de decisión es 0.5 para las probabilidades y 0 para el margen de la SVM.
+
+\begin{table}[t]
+\caption{Configuración de los sistemas.}
+\label{tab:hiper}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+Sistema & Hiperparámetros fijos & Seleccionados en validación \\
+\midrule
+M0 & TF-IDF palabras 1--2, sublinear tf; RL liblinear, pesos balanceados & $C\in\{0.1,1,10\}$ (elegido $C=1$) \\
+M1 & TF-IDF caracteres 3--5 (\texttt{char\_wb}), $\min_{df}=2$; SVM lineal, pesos balanceados & $C\in\{0.1,1,10\}$ \\
+M2 & DistilBERT base uncased; 3 épocas; lote 16; longitud máx.\ 128; AdamW; decaimiento 0.01; calentamiento lineal 10\%; recorte de gradiente 1.0; precisión mixta & tasa de aprendizaje $\in\{2\times10^{-5},3\times10^{-5}\}$ (semilla 42) \\
+Aumento & copia variada de una proporción $p$ de entrenamiento; dejar una fuera & $p\in\{25\%,50\%\}$ (M0, M1) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Hardware y software.} M0, M1 y la estadística se ejecutan en CPU en menos de un minuto. DistilBERT y la paráfrasis V4 se ejecutan en Google Colab con una GPU NVIDIA T4. Las versiones de las bibliotecas están fijadas en \texttt{requirements.txt} y se registran en cada ejecución junto con la plataforma. El código, los datos procesados y las salidas están disponibles en el repositorio del proyecto.
+
+% ===== Secciones que se completan en la entrega final (H5) =====
+\section{Resultados y discusión}
+\textit{[Se completa en la entrega final con la tabla principal en prueba, la variabilidad entre semillas, las pruebas de hipótesis y el análisis de al menos 30 errores.]}
+
+\section{Limitaciones y amenazas a la validez}
+\textit{[Se completa en la entrega final.]}
+
+\section{Conclusiones y trabajo futuro}
+\textit{[Se completa en la entrega final.]}
+
+\bibliographystyle{splncs04}
+\bibliography{referencias}
+
+\end{document}
