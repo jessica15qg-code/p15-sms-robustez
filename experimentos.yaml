@@ -1,0 +1,40 @@
+# Experimentos H4: M0, M1 y M2, sin y con aumento, evaluados en validación sobre pares original–variado.
+semilla_base: 42
+variaciones: ["V1", "V2", "V3", "V4"]
+variaciones_exploratorias: ["V1a", "V2a", "V3a"]   # intensidad alta (40–60% de palabras), solo evaluación
+aumento:
+  proporciones: [0.25, 0.50]          # análisis de sensibilidad en validación para M0 y M1 (p = 0 es "sin aumento")
+  # Dejar una fuera: para evaluar en Vk se aumenta con las demás familias de V1–V3. V4 se evalúa con un modelo aumentado con V1–V3.
+  familias_por_evaluacion:
+    V1: ["V2", "V3"]
+    V2: ["V1", "V3"]
+    V3: ["V1", "V2"]
+    V4: ["V1", "V2", "V3"]
+  max_incremento_fpr: 0.01            # criterio de H2: FPR sobre ham variado no crece más de 1 punto porcentual
+M0:
+  config: "baseline.yaml"             # C elegido en H3 (1.0); se mantiene fijo
+M1:
+  ngram_range: [3, 5]
+  analyzer: "char_wb"
+  sublinear_tf: true
+  min_df: 2
+  rejilla_C: [0.1, 1.0, 10.0]
+  class_weight: "balanced"
+M2:
+  modelo: "distilbert-base-uncased"
+  semillas: [42, 123, 2026]
+  rejilla_lr: [2.0e-5, 3.0e-5]        # elegido en validación con la semilla 42, sin aumento
+  epocas: 3
+  lote: 16
+  max_longitud: 128
+  decaimiento_pesos: 0.01
+  calentamiento: 0.10
+  umbral: 0.5
+  # Por costo de cómputo, M2 usa la proporción de aumento elegida para M1 (desviación documentada en el artículo).
+estadistica:
+  bootstrap_replicas: 2000
+  permutaciones: 10000
+  alfa: 0.05
+salidas:
+  dir: "results/h4"
+  predicciones: "results/h4/predicciones"

@@ -1,0 +1,35 @@
+# Variaciones textuales controladas (protocolo H2, sección 7).
+# Se generan para train (solo V1–V3, para aumento), val y test. Los marcadores [URL], [EMAIL] y [NUM] nunca se modifican.
+semilla: 42
+salida: "data/variaciones/variaciones_v1_v3.csv"
+V1_ortografica:
+  proporcion_palabras: [0.10, 0.20]   # por mensaje, uniforme en este rango
+  longitud_minima: 4
+  operaciones: ["intercambio", "omision", "duplicacion"]
+V2_ofuscacion:
+  proporcion_palabras: [0.10, 0.20]
+  longitud_minima: 3
+  operaciones: ["leet", "homoglifo", "separador"]
+V3_lexica:
+  proporcion_max_palabras: 0.20
+  sentidos_wordnet: 2                 # sinónimos de los dos primeros synsets
+V4_parafrasis:
+  salida: "data/variaciones/V4_parafrasis.csv"
+  revision_A: "data/variaciones/revision_V4_revisor_A_Saul.csv"
+  revision_B: "data/variaciones/revision_V4_revisor_B_Jimena.csv"
+  modelo: "Qwen/Qwen2.5-1.5B-Instruct"
+  temperatura: 0.7
+  top_p: 0.9
+  max_tokens_nuevos: 96
+  lote: 32
+  semilla: 42
+  particiones: ["val", "test"]       # V4 solo se usa para evaluar, nunca para aumentar
+  similitud_modelo: "sentence-transformers/all-MiniLM-L6-v2"
+  similitud_minima: 0.70
+  n_revision: 50
+# Análisis exploratorio (extensión documentada del protocolo): intensidad alta, solo para evaluar (val y test).
+intensidad_alta:
+  particiones: ["val", "test"]
+  V1_proporcion: [0.40, 0.60]
+  V2_proporcion: [0.40, 0.60]
+  V3_proporcion_max: 0.50
