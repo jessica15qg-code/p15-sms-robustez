@@ -111,7 +111,7 @@ V4 Paráfrasis & Reescritura con Qwen2.5-1.5B-Instruct~\cite{qwen25} (temperatur
 \end{tabularx}
 \end{table}
 
-Las paráfrasis V4 pasan un control de calidad automático: se descartan las vacías o idénticas, las que pierden o agregan marcadores, las que agregan enlaces o dígitos ausentes en el original y las de similitud coseno menor que 0.70 con Sentence-Transformers~\cite{sbert} (all-MiniLM-L6-v2). Dos integrantes revisan de forma independiente 50 pares válidos y se reporta el acuerdo con la $\kappa$ de Cohen. Como análisis exploratorio, no previsto en el protocolo, se generan versiones de intensidad alta de V1--V3 (V1a--V3a: 40--60\% de las palabras), que solo se usan para evaluar.
+Las paráfrasis V4 pasan un control de calidad automático: se descartan las vacías o idénticas, las que pierden o agregan marcadores, las que agregan enlaces o dígitos ausentes en el original y las de similitud coseno menor que 0.70 con Sentence-Transformers~\cite{sbert} (all-MiniLM-L6-v2). De 1,550 paráfrasis generadas se aceptaron 411 (26.5\%; 48\% de las de spam y 23\% de las de ham), con similitud media de 0.79; la causa principal de rechazo fue la similitud baja, sobre todo en mensajes ham muy cortos o coloquiales. En validación quedan 218 pares (49 spam y 169 ham). Dos integrantes revisan de forma independiente 50 pares válidos y se reporta el acuerdo con la $\kappa$ de Cohen. Como análisis exploratorio, no previsto en el protocolo, se generan versiones de intensidad alta de V1--V3 (V1a--V3a: 40--60\% de las palabras), que solo se usan para evaluar.
 
 Por razones éticas, las variaciones se derivan exclusivamente de mensajes públicos del corpus, conservan los marcadores y no agregan enlaces, números, marcas ni instrucciones; no constituyen mensajes fraudulentos utilizables.
 
@@ -138,12 +138,12 @@ Para el aumento (+A), a una proporción $p$ de los mensajes de entrenamiento se 
 \subsection{Implementación y reproducibilidad}
 El sistema está implementado en Python con scikit-learn, PyTorch y Hugging Face Transformers, y se organiza en módulos de datos, particiones, variaciones, paráfrasis, modelos, evaluación y experimentos, con la configuración en archivos YAML. Un único comando (\texttt{run\_all.py}) descarga el corpus, regenera particiones, variaciones, modelos, tablas y pruebas. M0 y M1 son deterministas; para DistilBERT y la paráfrasis, que requieren GPU, el repositorio versiona las predicciones por mensaje y las paráfrasis generadas, de modo que todas las tablas y pruebas se regeneran en CPU sin reentrenar. El conjunto de prueba no se usa durante el desarrollo: se evalúa una sola vez con la configuración congelada en validación.
 
-\textbf{Desviaciones respecto al protocolo.} (i) Por costo de cómputo, DistilBERT usa la proporción de aumento elegida para M1 en lugar de seleccionarla de forma independiente. (ii) Se agrega el análisis exploratorio de intensidad alta (V1a--V3a), solo de evaluación, porque con la intensidad prevista las variaciones V1--V3 alteraron poco las predicciones de M0 y M1 en validación.
+\textbf{Desviaciones respecto al protocolo.} (i) Por costo de cómputo, DistilBERT usa la proporción de aumento elegida para M1 ($p=25\%$) en lugar de seleccionarla de forma independiente. (ii) Se agrega el análisis exploratorio de intensidad alta (V1a--V3a), solo de evaluación, porque con la intensidad prevista las variaciones V1--V3 alteraron poco las predicciones de M0 y M1 en validación.
 
 %=====================================================================
 \section{Configuración experimental}
 %=====================================================================
-Los hiperparámetros se eligen únicamente en validación con los mensajes originales y el F1 macro como criterio (Tabla~\ref{tab:hiper}); en caso de empate se conserva el valor más regularizado. La proporción de aumento $p\in\{25\%,50\%\}$ se elige para M0 y M1 como la de menor caída media sobre V1--V4 entre las que no aumentan el FPR variado más de un punto porcentual; ese barrido constituye el análisis de sensibilidad. Los modelos se entrenan con las semillas 42, 123 y 2026 (DistilBERT) o 42 (M0 y M1, deterministas), y se reportan la media y la desviación estándar sin seleccionar la mejor semilla. El umbral de decisión es 0.5 para las probabilidades y 0 para el margen de la SVM.
+Los hiperparámetros se eligen únicamente en validación con los mensajes originales y el F1 macro como criterio (Tabla~\ref{tab:hiper}); en caso de empate se conserva el valor más regularizado, la tasa de aprendizaje menor o la proporción de aumento menor. La proporción de aumento $p\in\{25\%,50\%\}$ se elige para M0 y M1 como la de menor caída media sobre V1--V4 entre las que no aumentan el FPR variado más de un punto porcentual; ese barrido constituye el análisis de sensibilidad. Los modelos se entrenan con las semillas 42, 123 y 2026 (DistilBERT) o 42 (M0 y M1, deterministas), y se reportan la media y la desviación estándar sin seleccionar la mejor semilla. El umbral de decisión es 0.5 para las probabilidades y 0 para el margen de la SVM.
 
 \begin{table}[t]
 \caption{Configuración de los sistemas.}
@@ -154,9 +154,9 @@ Los hiperparámetros se eligen únicamente en validación con los mensajes origi
 Sistema & Hiperparámetros fijos & Seleccionados en validación \\
 \midrule
 M0 & TF-IDF palabras 1--2, sublinear tf; RL liblinear, pesos balanceados & $C\in\{0.1,1,10\}$ (elegido $C=1$) \\
-M1 & TF-IDF caracteres 3--5 (\texttt{char\_wb}), $\min_{df}=2$; SVM lineal, pesos balanceados & $C\in\{0.1,1,10\}$ \\
-M2 & DistilBERT base uncased; 3 épocas; lote 16; longitud máx.\ 128; AdamW; decaimiento 0.01; calentamiento lineal 10\%; recorte de gradiente 1.0; precisión mixta & tasa de aprendizaje $\in\{2\times10^{-5},3\times10^{-5}\}$ (semilla 42) \\
-Aumento & copia variada de una proporción $p$ de entrenamiento; dejar una fuera & $p\in\{25\%,50\%\}$ (M0, M1) \\
+M1 & TF-IDF caracteres 3--5 (\texttt{char\_wb}), $\min_{df}=2$; SVM lineal, pesos balanceados & $C\in\{0.1,1,10\}$ (elegido $C=0.1$) \\
+M2 & DistilBERT base uncased; 3 épocas; lote 16; longitud máx.\ 128; AdamW; decaimiento 0.01; calentamiento lineal 10\%; recorte de gradiente 1.0; precisión mixta & tasa de aprendizaje $\in\{2\times10^{-5},3\times10^{-5}\}$ (semilla 42; empate en F1 macro, elegida $2\times10^{-5}$) \\
+Aumento & copia variada de una proporción $p$ de entrenamiento; dejar una fuera & $p\in\{25\%,50\%\}$ (M0, M1; elegida $p=25\%$ en ambos) \\
 \bottomrule
 \end{tabularx}
 \end{table}
