@@ -4,3 +4,7 @@ pandas==3.0.5
 scikit-learn==1.9.1
 PyYAML==6.0.3
 requests==2.34.2
+nltk==3.10.4
+# Solo para M2 (DistilBERT) y V4 (paráfrasis); en Colab se usa el PyTorch ya instalado:
+transformers==5.25.0
+sentence-transformers==6.3.0
