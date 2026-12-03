@@ -8,6 +8,7 @@
 \usepackage{amsmath}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{array}
 \usepackage{url}
 
 \begin{document}
@@ -51,7 +52,7 @@ El aumento de datos aparece como respuesta al desbalance y a la escasez de ejemp
 \caption{Trabajos relacionados. Los resultados se transcriben tal como los reporta cada artículo y no son comparables entre sí por diferencias de datos y protocolo.}
 \label{tab:relacionados}
 \centering\scriptsize
-\begin{tabularx}{\textwidth}{@{}l X X l l@{}}
+\begin{tabularx}{\textwidth}{@{}p{1.25cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.3cm} p{1.15cm}@{}}
 \toprule
 Trabajo & Datos & Método & Resultado reportado & Robustez \\
 \midrule
@@ -99,7 +100,7 @@ Cada mensaje de validación y prueba genera un par (original, variado) por famil
 \caption{Familias de variación. La intensidad es la proporción de palabras modificadas por mensaje.}
 \label{tab:variaciones}
 \centering\scriptsize
-\begin{tabularx}{\textwidth}{@{}l X l@{}}
+\begin{tabularx}{\textwidth}{@{}p{1.6cm} >{\raggedright\arraybackslash}X p{2.2cm}@{}}
 \toprule
 Familia & Transformación & Ejemplo \\
 \midrule
@@ -118,7 +119,7 @@ Por razones éticas, las variaciones se derivan exclusivamente de mensajes públ
 \subsection{Métricas}
 Con spam como clase positiva, $\mathrm{Recall}=\frac{TP}{TP+FN}$ y $\mathrm{FPR}=\frac{FP}{FP+TN}$. Para cada variación $V_k$, sobre los mismos mensajes de validación,
 \begin{equation}
-\mathrm{Ca\acute{\i}da}_k=\mathrm{Recall}(\text{original})-\mathrm{Recall}(V_k),\qquad
+\text{Caída}_k=\mathrm{Recall}(\text{original})-\mathrm{Recall}(V_k),\qquad
 \Delta\mathrm{FPR}_k=\mathrm{FPR}(V_k)-\mathrm{FPR}(\text{original}).
 \end{equation}
 Se reportan además el F1 macro y las métricas por clase. La exactitud no se usa como métrica principal por el desbalance. Los intervalos de confianza al 95\% se obtienen con 2,000 réplicas de bootstrap que remuestrean familias completas; para DistilBERT, en cada réplica se promedian las tres semillas.
@@ -149,7 +150,7 @@ Los hiperparámetros se eligen únicamente en validación con los mensajes origi
 \caption{Configuración de los sistemas.}
 \label{tab:hiper}
 \centering\scriptsize
-\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\begin{tabularx}{\textwidth}{@{}p{1.25cm} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{4.1cm}@{}}
 \toprule
 Sistema & Hiperparámetros fijos & Seleccionados en validación \\
 \midrule
