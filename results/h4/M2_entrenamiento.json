@@ -1,0 +1,28 @@
+{
+  "lr_elegido": 2e-05,
+  "seleccion_lr": [
+    {
+      "lr": 2e-05,
+      "f1_macro_val": 0.9881105792832596
+    },
+    {
+      "lr": 3e-05,
+      "f1_macro_val": 0.9881105792832596
+    }
+  ],
+  "p_aumento": 0.25,
+  "modelo": "distilbert-base-uncased",
+  "entorno": {
+    "fecha_utc": "2026-12-03T06:12:54+00:00",
+    "python": "3.13.16",
+    "plataforma": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "procesador": "x86_64",
+    "paquetes": {
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scikit-learn": "1.9.1",
+      "PyYAML": "6.0.3",
+      "requests": "2.34.2"
+    }
+  }
+}

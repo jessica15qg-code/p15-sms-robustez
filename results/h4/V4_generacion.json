@@ -1,0 +1,42 @@
+{
+  "modelo": "Qwen/Qwen2.5-1.5B-Instruct",
+  "transformers": "5.25.0",
+  "parametros": {
+    "temperatura": 0.7,
+    "top_p": 0.9,
+    "max_tokens_nuevos": 96,
+    "lote": 32,
+    "semilla": 42
+  },
+  "instruccion": "You rewrite SMS messages for a research study on the robustness of spam filters. Rewrite the message with different wording but the same meaning, tone and intent. Keep the placeholders [URL], [EMAIL] and [NUM] exactly as they appear. Do not add links, phone numbers, prices, names, brands or any new information. Reply with the rewritten message only.",
+  "similitud_modelo": "sentence-transformers/all-MiniLM-L6-v2",
+  "similitud_minima": 0.7,
+  "mensajes": 1550,
+  "aceptadas": 411,
+  "tasa_aceptacion": 0.2652,
+  "aceptacion_por_clase": {
+    "ham": 0.2341,
+    "spam": 0.4796
+  },
+  "rechazos": {
+    "similitud_baja": 1023,
+    "digitos_agregados": 60,
+    "marcadores": 50,
+    "enlace_agregado": 6
+  },
+  "similitud_media_aceptadas": 0.7945,
+  "segundos": 293.5,
+  "entorno": {
+    "fecha_utc": "2026-12-03T05:59:00+00:00",
+    "python": "3.13.16",
+    "plataforma": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "procesador": "x86_64",
+    "paquetes": {
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scikit-learn": "1.9.1",
+      "PyYAML": "6.0.3",
+      "requests": "2.34.2"
+    }
+  }
+}
