@@ -20,26 +20,30 @@ Todos los integrantes deben conocer el proyecto completo (R1). Las aportaciones 
 | H1 | Ficha del problema y verificación del corpus (`notebooks/H1_Verificacion.ipynb`) | Entregado |
 | H2 | Protocolo | Entregado |
 | H3 | Datos preparados, ficha de datos, particiones congeladas y baseline evaluado en validación | Entregado |
-| **H4** | **Variaciones V1–V4, M1 (TF-IDF caracteres + SVM), M2 (DistilBERT), aumento, tabla principal y pruebas en validación** | **Este repositorio** |
+| H4 | Variaciones V1–V4, M1 (TF-IDF caracteres + SVM), M2 (DistilBERT), aumento, tabla principal y pruebas en validación | Entregado |
+| **H5** | **Evaluación única en prueba, análisis de 56 errores, artículo LNCS, demostración (tag v1.0)** | **Entrega final** |
 
 ## Reproducir
 
-**Google Colab con GPU** (experimentos completos): abrir `notebooks/H4_Colab_GPU.ipynb`, activar GPU T4 y ejecutar todas las celdas (45–75 min).
+**Google Colab con GPU**: `notebooks/H4_Colab_GPU.ipynb` (validación, 45–75 min) y `notebooks/Final_Prueba_Colab_GPU.ipynb` (evaluación final en prueba, ~20–40 min). **Demostración en vivo:** `notebooks/Demo_en_vivo.ipynb`.
 
 **Local, CPU** (Python 3.11 o superior, ~30 s):
 
 ```bash
 python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-python run_all.py                    # H3 + H4; M2 (DistilBERT) y V4 (paráfrasis) se leen de las salidas en caché
+python run_all.py                    # H3 + H4 + final (~2 min); M2 y V4 se leen de las salidas en caché
 python run_all.py --zip RUTA.zip     # alternativa sin red, con el .zip de UCI ya descargado
-python run_all.py --generar-v4 --entrenar-m2    # regenera V4 y reentrena DistilBERT (requiere GPU)
+python run_all.py --etapa h4 --generar-v4 --entrenar-m2   # regenera V4 y reentrena DistilBERT en validación (GPU)
+python run_all.py --etapa final --entrenar-m2            # evaluación final en prueba reentrenando DistilBERT (GPU)
+python -m src.demo "mensaje nuevo"                       # demostración: clasifica un SMS y sus variaciones
 ```
 
 `run_all.py` ejecuta, en orden:
 
 1. **H3.** `src/datos.py` (descarga, verificación, deduplicación, anonimización y familias), `src/particiones.py` (70/15/15 estratificada y agrupada por familia) y `src/baseline.py` (M0).
 2. **H4.** `src/variaciones.py` (V1–V3 y su versión de intensidad alta), `src/parafrasis.py` (V4 con LLM; opcional), `src/experimentos.py` (M0, M1 y M2 sin/con aumento; tabla principal; pruebas de hipótesis) y `src/kappa.py` (acuerdo de la revisión manual de V4).
+3. **Final.** `src/final.py` (evaluación única en prueba con la configuración congelada), `src/errores.py` (resumen del análisis manual de errores en `docs/analisis_errores.csv`), `src/figuras.py` y `src/tablas_articulo.py` (figura y tablas del artículo, generadas desde `results/final/`).
 
 M0 y M1 son deterministas. DistilBERT y la paráfrasis con LLM se ejecutan en GPU; sus salidas (predicciones por mensaje y paráfrasis) se versionan en `results/h4/predicciones/` y `data/variaciones/`, de modo que todas las tablas y pruebas se regeneran en CPU sin reentrenar.
 
@@ -50,11 +54,11 @@ configs/            datos.yaml · baseline.yaml (M0) · variaciones.yaml (V1–V
 data/README.md      ficha de datos: obtención, licencia, tamaño, distribución, datos personales y variaciones
 data/processed/     sms_particionado.csv (corpus anonimizado con su partición) · resumen_datos.json
 data/variaciones/   variaciones_v1_v3.csv · V4_parafrasis.csv · revision_V4_revisor_A_Saul.csv / _B_Jimena.csv (revisión manual, κ)
-src/                datos · particiones · baseline · variaciones · parafrasis · modelos · experimentos · evaluacion · kappa · utils
-notebooks/          H1_Verificacion · H3_Reproducir_en_Colab · H4_Colab_GPU
-results/            H3: baseline_*.json/csv · H4: results/h4/ (tabla_principal.csv/.md, pruebas.json, predicciones/, ...)
-docs/               bitacora_IA.md
-articulo/           borrador LNCS (main.tex, referencias.bib)
+src/                datos · particiones · baseline · variaciones · parafrasis · modelos · experimentos · evaluacion · kappa · final · errores · figuras · tablas_articulo · demo · utils
+notebooks/          H1_Verificacion · H3_Reproducir_en_Colab · H4_Colab_GPU (ejecutado) · Final_Prueba_Colab_GPU · Demo_en_vivo
+results/            H3: baseline_*.json/csv · H4: results/h4/ (validación) · final: results/final/ (prueba, errores)
+docs/               bitacora_IA.md · analisis_errores.csv (56 errores revisados)
+articulo/           artículo LNCS (main.tex, referencias.bib, tablas_resultados.tex, figuras/)
 run_all.py          pipeline completo con un comando
 ```
 
@@ -126,3 +130,18 @@ SMS Spam Collection (Almeida y Gómez Hidalgo, 2011), UCI Machine Learning Repos
 ## Uso de IA
 
 Registrado en [`docs/bitacora_IA.md`](docs/bitacora_IA.md).
+
+## Resultados finales (prueba, evaluación única)
+
+| Sistema (sin aumento) | Recall spam | Precisión | FPR | F1 macro [IC 95%] |
+|---|---:|---:|---:|---|
+| M0 TF-IDF palabras + RL | 91.8 | 95.7 | 0.6 | 96.4 [94.3, 98.3] |
+| M1 TF-IDF caracteres + SVM | 91.8 | 97.8 | 0.3 | 97.0 [95.0, 98.6] |
+| M2 DistilBERT (3 semillas) | 94.2 | 97.6 | 0.3 | 97.6 ± 0.6 [95.8, 99.1] |
+
+- Con la intensidad del protocolo (V1–V4), ningún sistema pierde más de 3.1 pp de recall y ningún intervalo excluye el 0: **no se confirman H1 ni H2** (p de Holm ≥ 0.75).
+- Con intensidad alta (exploratorio), **DistilBERT es el más frágil** ante la ofuscación y los errores de caracteres: 7.1 pp en V2a y 5.4 pp en V1a, frente a 3.1–4.1 pp de M0 y M1.
+- Las paráfrasis con LLM (V4) elevan el FPR sobre ham de M0 (+2.0 pp) y de M2 (+1.1 pp; +3.8 pp con aumento). La revisión manual de 50 paráfrasis dio κ = 0.61.
+- Análisis de errores: 56 errores revisados en 8 categorías ([`results/final/errores_taxonomia.md`](results/final/errores_taxonomia.md)). La más frecuente es «variación que rompe palabras gancho» (20 casos, 13 de DistilBERT).
+
+Detalle completo en [`results/final/tabla_prueba.md`](results/final/tabla_prueba.md) y en el artículo (`articulo/`).
