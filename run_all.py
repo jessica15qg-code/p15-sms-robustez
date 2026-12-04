@@ -57,6 +57,10 @@ def main() -> None:
         from src import final
         print("== FINAL · Evaluación única en el conjunto de prueba (configuración congelada)")
         final.ejecutar(entrenar_m2=args.entrenar_m2 and args.etapa == "final")
+        from src import errores, figuras, tablas_articulo
+        errores.resumir()
+        figuras.generar()
+        tablas_articulo.generar()
     guardar_json({**info_entorno(), "segundos": round(time.time() - t0, 1)}, "results/entorno.json")
     print(f"== Listo en {time.time() - t0:.1f} s. Resultados en results/ y data/")
 
