@@ -23,15 +23,14 @@ Instituto Politécnico Nacional, Tlaxcala, México}
 \maketitle
 
 \begin{abstract}
-% BORRADOR: el resumen final (150–250 palabras) incluirá el resultado cuantitativo principal en el conjunto de prueba.
-Los filtros de spam para SMS reportan exactitudes cercanas al 99\% en el corpus SMS Spam Collection, pero se evalúan sobre mensajes con la misma redacción que vieron al entrenar. Este trabajo mide cuánto pierden tres clasificadores ---TF-IDF de palabras con regresión logística, TF-IDF de caracteres con SVM lineal y DistilBERT--- cuando los mensajes se modifican de forma controlada mediante errores ortográficos, ofuscación de caracteres, sustitución de sinónimos y paráfrasis generadas por un modelo de lenguaje, y si el entrenamiento aumentado reduce esa pérdida sin bloquear más mensajes legítimos. Sobre 5,171 mensajes deduplicados, con particiones agrupadas por familias de mensajes casi idénticos, se compara la caída de recall de spam y el cambio en la tasa de falsos positivos en pares original--variado, con intervalos por bootstrap y pruebas de permutación pareadas. [Resultados y conclusión: se completan en la versión final.]
+Los filtros de spam para SMS reportan exactitudes cercanas al 99\% en el SMS Spam Collection, pero se evalúan con mensajes redactados igual que los de entrenamiento. Medimos cuánto pierden tres clasificadores ---TF-IDF de palabras con regresión logística, TF-IDF de caracteres con SVM lineal y DistilBERT--- cuando los mensajes se alteran de forma controlada con errores ortográficos, ofuscación de caracteres, sinónimos y paráfrasis generadas por un modelo de lenguaje, y si el entrenamiento aumentado reduce esa pérdida sin bloquear mensajes legítimos. Sobre 5,171 mensajes deduplicados, con particiones agrupadas por familias de mensajes casi idénticos, comparamos la caída de recall de spam y el cambio de la tasa de falsos positivos (FPR) en pares original--variado, con bootstrap y pruebas de permutación. En prueba, DistilBERT obtiene el mejor F1 macro (97.6\% frente a 96.4\% del baseline), y con la intensidad prevista (10--20\% de palabras alteradas) ningún sistema pierde más de 3.1 puntos de recall: no se confirma que DistilBERT sea más robusto ni que el aumento reduzca la caída. Con intensidad alta, DistilBERT es el más frágil ante la ofuscación (caída de 7.1 puntos), y las paráfrasis con un modelo de lenguaje elevan su FPR hasta 3.8 puntos con aumento. La robustez depende más de la intensidad y del tipo de alteración que de la representación.
 \keywords{Detección de spam \and SMS \and Robustez \and Aumento de datos \and DistilBERT}
 \end{abstract}
 
 %=====================================================================
 \section{Introducción y planteamiento del problema}
 %=====================================================================
-El spam por SMS sigue siendo un vector de fraude y molestia, y su detección automática es un problema clásico de clasificación de textos cortos. En el corpus público más usado, el SMS Spam Collection~\cite{uci}, los trabajos recientes reportan exactitudes superiores al 99\%~\cite{ghourabi,shen,uddin}. Estas cifras, sin embargo, se obtienen sobre particiones aleatorias de una misma distribución: los mensajes de prueba están escritos igual que los de entrenamiento, e incluso pueden repetirse casi literalmente.
+El spam por SMS sigue siendo un vector de fraude y molestia. En el corpus público más usado, el SMS Spam Collection~\cite{uci}, los trabajos recientes reportan exactitudes superiores al 99\%~\cite{ghourabi,shen,uddin}. Estas cifras, sin embargo, se obtienen sobre particiones aleatorias de una misma distribución: los mensajes de prueba están escritos igual que los de entrenamiento, e incluso pueden repetirse casi literalmente.
 
 En la práctica, los emisores de spam alteran la escritura para evadir los filtros: cambian letras, insertan símbolos, sustituyen palabras o reescriben el mensaje completo, tarea que hoy puede automatizarse con modelos de lenguaje. Se ha observado que tanto modelos de aprendizaje automático como servicios comerciales anti-spam son susceptibles a estas técnicas evasivas~\cite{salman}. Medir la robustez exige separar dos errores con costos distintos: el spam que deja de detectarse (recall) y los mensajes legítimos que se bloquean (tasa de falsos positivos, FPR).
 
@@ -44,7 +43,7 @@ En la práctica, los emisores de spam alteran la escritura para evadir los filtr
 %=====================================================================
 \section{Trabajos relacionados}
 %=====================================================================
-La Tabla~\ref{tab:relacionados} resume los trabajos más cercanos. La línea dominante combina representaciones contextuales con clasificadores o ensambles: embeddings de GPT-3 con ensamble~\cite{ghourabi}, BERT con redes convolucionales sobre grafos~\cite{shen}, modelos Transformer ajustados con análisis de explicabilidad~\cite{uddin} y BERT con Bi-LSTM y aumento por redes generativas en un escenario multilingüe~\cite{filali}. Maheshwari et al.~\cite{maheshwari} proponen un corpus multiclase y muestran la ventaja de las representaciones bidireccionales frente a rasgos manuales.
+La Tabla~\ref{tab:relacionados} resume los trabajos más cercanos. La línea dominante combina representaciones contextuales con clasificadores o ensambles~\cite{ghourabi,shen,uddin,filali}; Maheshwari et al.~\cite{maheshwari} muestran la ventaja de las representaciones bidireccionales frente a rasgos manuales en un corpus multiclase.
 
 El aumento de datos aparece como respuesta al desbalance y a la escasez de ejemplos~\cite{anidjar,filali}, no como herramienta de robustez. Johari et al.~\cite{johari} comparan diez corpus de SMS y advierten que la calidad y la antigüedad de los datos condicionan las conclusiones. El trabajo más cercano a nuestra pregunta es el de Salman et al.~\cite{salman}, que evalúa técnicas evasivas sobre modelos superficiales, profundos y servicios anti-spam en un corpus nuevo y encuentra que todos son vulnerables.
 
@@ -76,25 +75,11 @@ Trabajo & Datos & Método & Resultado reportado & Robustez \\
 \subsection{Corpus, limpieza y particiones}
 Se usa el SMS Spam Collection~\cite{uci} (inglés, licencia CC~BY~4.0), descargado por script desde el repositorio UCI y verificado con su huella SHA-256. De los 5,574 mensajes (4,827 ham y 747 spam) se eliminan 403 duplicados exactos y quedan 5,171 (4,518 ham y 653 spam, 12.63\% spam), sin textos con etiquetas en conflicto. Las URLs, los correos y las secuencias numéricas de seis o más caracteres se sustituyen por los marcadores \texttt{[URL]}, \texttt{[EMAIL]} y \texttt{[NUM]}; los modelos se entrenan con este texto anonimizado.
 
-Definimos una \emph{familia de mensaje} como el conjunto de textos idénticos tras pasar a minúsculas, reemplazar cada secuencia de dígitos por 0 y colapsar espacios; así, plantillas de spam que solo cambian de número telefónico quedan juntas (5,137 familias). La partición 70/15/15 se obtiene con \texttt{StratifiedGroupKFold} (20 bloques, semilla 42), estratificada por clase y agrupada por familia, y se verifica que ninguna familia ni texto aparezca en dos particiones (Tabla~\ref{tab:particiones}).
+Definimos una \emph{familia de mensaje} como el conjunto de textos idénticos tras pasar a minúsculas, reemplazar cada secuencia de dígitos por 0 y colapsar espacios; así, plantillas de spam que solo cambian de número telefónico quedan juntas (5,137 familias). La partición 70/15/15 se obtiene con \texttt{StratifiedGroupKFold} (20 bloques, semilla 42), estratificada por clase y agrupada por familia, y se verifica que ninguna familia ni texto aparezca en dos particiones: entrenamiento con 3,621 mensajes (457 spam), y validación y prueba con 775 cada una (98 spam y 677 ham).
 
-\begin{table}[t]
-\caption{Particiones (estratificadas por clase y agrupadas por familia).}
-\label{tab:particiones}
-\centering\small
-\begin{tabular}{@{}lrrrrr@{}}
-\toprule
-Partición & Mensajes & ham & spam & \% spam & Familias \\
-\midrule
-Entrenamiento & 3,621 & 3,164 & 457 & 12.62 & 3,595 \\
-Validación & 775 & 677 & 98 & 12.65 & 772 \\
-Prueba & 775 & 677 & 98 & 12.65 & 770 \\
-\bottomrule
-\end{tabular}
-\end{table}
 
 \subsection{Variaciones controladas}
-Cada mensaje de validación y prueba genera un par (original, variado) por familia de variación (Tabla~\ref{tab:variaciones}). Los marcadores nunca se modifican, y cada mensaje usa un generador aleatorio derivado de (semilla, variación, identificador), de modo que el resultado no depende del orden de procesamiento. V1--V3 se generan también para entrenamiento, para el aumento; V4 solo se usa para evaluar.
+Cada mensaje de validación y prueba genera un par (original, variado) por familia de variación (Tabla~\ref{tab:variaciones}), con un generador aleatorio derivado de (semilla, variación, identificador) y sin modificar los marcadores. V1--V3 se generan también para entrenamiento (aumento); V4 solo se usa para evaluar.
 
 \begin{table}[t]
 \caption{Familias de variación. La intensidad es la proporción de palabras modificadas por mensaje.}
@@ -112,9 +97,9 @@ V4 Paráfrasis & Reescritura con Qwen2.5-1.5B-Instruct~\cite{qwen25} (temperatur
 \end{tabularx}
 \end{table}
 
-Las paráfrasis V4 pasan un control de calidad automático: se descartan las vacías o idénticas, las que pierden o agregan marcadores, las que agregan enlaces o dígitos ausentes en el original y las de similitud coseno menor que 0.70 con Sentence-Transformers~\cite{sbert} (all-MiniLM-L6-v2). De 1,550 paráfrasis generadas se aceptaron 411 (26.5\%; 48\% de las de spam y 23\% de las de ham), con similitud media de 0.79; la causa principal de rechazo fue la similitud baja, sobre todo en mensajes ham muy cortos o coloquiales. En validación quedan 218 pares (49 spam y 169 ham). Dos integrantes revisan de forma independiente 50 pares válidos y se reporta el acuerdo con la $\kappa$ de Cohen. Como análisis exploratorio, no previsto en el protocolo, se generan versiones de intensidad alta de V1--V3 (V1a--V3a: 40--60\% de las palabras), que solo se usan para evaluar.
+Las paráfrasis V4 pasan un control automático: se descartan las vacías o idénticas, las que pierden o agregan marcadores, enlaces o dígitos, y las de similitud coseno menor que 0.70 con Sentence-Transformers~\cite{sbert}. Se aceptaron 411 de 1,550 (26.5\%; 48\% de spam y 23\% de ham, sobre todo por similitud baja en ham corto o coloquial). Dos integrantes revisaron de forma independiente 50 pares aceptados ($\kappa$ de Cohen). Como análisis exploratorio, no previsto en el protocolo, se generan versiones de intensidad alta de V1--V3 (V1a--V3a: 40--60\% de las palabras), que solo se usan para evaluar.
 
-Por razones éticas, las variaciones se derivan exclusivamente de mensajes públicos del corpus, conservan los marcadores y no agregan enlaces, números, marcas ni instrucciones; no constituyen mensajes fraudulentos utilizables.
+Por ética, las variaciones parten solo de mensajes públicos del corpus y no agregan enlaces, números ni marcas: no son mensajes fraudulentos utilizables.
 
 \subsection{Métricas}
 Con spam como clase positiva, $\mathrm{Recall}=\frac{TP}{TP+FN}$ y $\mathrm{FPR}=\frac{FP}{FP+TN}$. Para cada variación $V_k$, sobre los mismos mensajes de validación,
@@ -125,7 +110,7 @@ Con spam como clase positiva, $\mathrm{Recall}=\frac{TP}{TP+FN}$ y $\mathrm{FPR}
 Se reportan además el F1 macro y las métricas por clase. La exactitud no se usa como métrica principal por el desbalance. Los intervalos de confianza al 95\% se obtienen con 2,000 réplicas de bootstrap que remuestrean familias completas; para DistilBERT, en cada réplica se promedian las tres semillas.
 
 \subsection{Pruebas de hipótesis}
-Cada hipótesis se evalúa por variación con una prueba de permutación pareada unilateral (10,000 permutaciones): en cada permutación se intercambian, mensaje por mensaje, las predicciones original y variada de los dos sistemas comparados, y el estadístico es la diferencia de caídas. Las cuatro variaciones se corrigen con el procedimiento de Holm~\cite{holm} ($\alpha=0.05$). En H2 se exige además que el FPR sobre ham variado no aumente más de un punto porcentual. Para DistilBERT la prueba se repite con cada semilla y se reporta el mayor valor $p$, un criterio conservador.
+Cada hipótesis se evalúa por variación con una prueba de permutación pareada unilateral (10,000 permutaciones) que intercambia, mensaje por mensaje, las predicciones original y variada de los dos sistemas; el estadístico es la diferencia de caídas, con corrección de Holm~\cite{holm} sobre V1--V4 ($\alpha=0.05$). H2 exige además que el FPR sobre ham variado no suba más de un punto. Para DistilBERT se reporta el mayor $p$ entre semillas (criterio conservador).
 
 %=====================================================================
 \section{Diseño e implementación}
@@ -137,14 +122,14 @@ Cada hipótesis se evalúa por variación con una prueba de permutación pareada
 Para el aumento (+A), a una proporción $p$ de los mensajes de entrenamiento se agrega una copia variada con la misma etiqueta, eligiendo al azar la familia de variación. Para no evaluar con la misma perturbación que se vio al entrenar, se usa un esquema de \emph{dejar una fuera}: el modelo que se evalúa en $V_k$ ($k\in\{1,2,3\}$) se aumenta solo con las otras dos familias de V1--V3, y el que se evalúa en V4 se aumenta con V1--V3. Así, cada sistema aumentado da lugar a cuatro modelos entrenados.
 
 \subsection{Implementación y reproducibilidad}
-El sistema está implementado en Python con scikit-learn, PyTorch y Hugging Face Transformers, y se organiza en módulos de datos, particiones, variaciones, paráfrasis, modelos, evaluación y experimentos, con la configuración en archivos YAML. Un único comando (\texttt{run\_all.py}) descarga el corpus, regenera particiones, variaciones, modelos, tablas y pruebas. M0 y M1 son deterministas; para DistilBERT y la paráfrasis, que requieren GPU, el repositorio versiona las predicciones por mensaje y las paráfrasis generadas, de modo que todas las tablas y pruebas se regeneran en CPU sin reentrenar. El conjunto de prueba no se usa durante el desarrollo: se evalúa una sola vez con la configuración congelada en validación.
+El sistema está implementado en Python (scikit-learn, PyTorch y Hugging Face Transformers), con la configuración en archivos YAML. Un único comando (\texttt{run\_all.py}) descarga el corpus y regenera particiones, variaciones, modelos, tablas, figura y pruebas. Para DistilBERT y la paráfrasis, que requieren GPU, el repositorio versiona las predicciones por mensaje, de modo que todo se regenera en CPU sin reentrenar. El conjunto de prueba se evaluó una sola vez con la configuración congelada en validación; DistilBERT se reentrenó para ello con la misma configuración y semillas.
 
 \textbf{Desviaciones respecto al protocolo.} (i) Por costo de cómputo, DistilBERT usa la proporción de aumento elegida para M1 ($p=25\%$) en lugar de seleccionarla de forma independiente. (ii) Se agrega el análisis exploratorio de intensidad alta (V1a--V3a), solo de evaluación, porque con la intensidad prevista las variaciones V1--V3 alteraron poco las predicciones de M0 y M1 en validación.
 
 %=====================================================================
 \section{Configuración experimental}
 %=====================================================================
-Los hiperparámetros se eligen únicamente en validación con los mensajes originales y el F1 macro como criterio (Tabla~\ref{tab:hiper}); en caso de empate se conserva el valor más regularizado, la tasa de aprendizaje menor o la proporción de aumento menor. La proporción de aumento $p\in\{25\%,50\%\}$ se elige para M0 y M1 como la de menor caída media sobre V1--V4 entre las que no aumentan el FPR variado más de un punto porcentual; ese barrido constituye el análisis de sensibilidad. Los modelos se entrenan con las semillas 42, 123 y 2026 (DistilBERT) o 42 (M0 y M1, deterministas), y se reportan la media y la desviación estándar sin seleccionar la mejor semilla. El umbral de decisión es 0.5 para las probabilidades y 0 para el margen de la SVM.
+Los hiperparámetros se eligen solo en validación, con F1 macro sobre mensajes originales (Tabla~\ref{tab:hiper}); en empate se conserva el valor más regularizado o menor. La proporción de aumento es la de menor caída media sobre V1--V4 sin subir el FPR variado más de un punto (análisis de sensibilidad). DistilBERT usa las semillas 42, 123 y 2026, y se reportan media y desviación sin elegir la mejor; M0 y M1 son deterministas. El umbral es 0.5 (probabilidad) o 0 (margen de la SVM).
 
 \begin{table}[t]
 \caption{Configuración de los sistemas.}
@@ -162,17 +147,59 @@ Aumento & copia variada de una proporción $p$ de entrenamiento; dejar una fuera
 \end{tabularx}
 \end{table}
 
-\textbf{Hardware y software.} M0, M1 y la estadística se ejecutan en CPU en menos de un minuto. DistilBERT y la paráfrasis V4 se ejecutan en Google Colab con una GPU NVIDIA T4. Las versiones de las bibliotecas están fijadas en \texttt{requirements.txt} y se registran en cada ejecución junto con la plataforma. El código, los datos procesados y las salidas están disponibles en el repositorio del proyecto.
+\textbf{Hardware y software.} M0, M1 y la estadística corren en CPU en menos de dos minutos; DistilBERT y la paráfrasis, en Google Colab con una GPU NVIDIA T4 (Python 3.13, PyTorch 2.14). Las versiones están fijadas en \texttt{requirements.txt} y se registran en cada ejecución.
 
-% ===== Secciones que se completan en la entrega final (H5) =====
+%=====================================================================
 \section{Resultados y discusión}
-\textit{[Se completa en la entrega final con la tabla principal en prueba, la variabilidad entre semillas, las pruebas de hipótesis y el análisis de al menos 30 errores.]}
+%=====================================================================
+\input{tablas_resultados}
 
+\textbf{Rendimiento sobre mensajes originales.} En prueba (Tabla~\ref{tab:prueba}), DistilBERT obtiene el mejor F1 macro (97.6\%, con desviación de 0.6 entre semillas) y el mayor recall de spam (94.2\%), frente a 96.4\% y 91.8\% del baseline; M1 queda en medio (97.0\%). Los intervalos se traslapan, y los tres sistemas mantienen un FPR de 0.6\% o menos. Los resultados de validación y prueba son consistentes: en validación DistilBERT alcanzó 98.8\% de F1 macro y el baseline 97.0\%.
+
+\textbf{Robustez con la intensidad del protocolo.} Con 10--20\% de palabras alteradas, ningún sistema pierde más de 3.1 puntos de recall y ningún intervalo excluye el cero (Tabla~\ref{tab:robustez}, Fig.~\ref{fig:caidas}). DistilBERT tiene las caídas menores (entre $-0.7$ y 0.7 puntos) y M1 la mayor (3.1 en V2), pero las diferencias no son significativas: para H1, la ventaja de DistilBERT sobre M0 va de 0.3 a 3.0 puntos con $p\geq0.50$ en todas las variaciones ($p$ de Holm $\geq0.75$), por lo que no se rechaza la hipótesis nula. La hipótesis exploratoria tampoco se sostiene: M1 pierde algo más que M0 ante V1 y V2 (2.0 y 3.1 frente a 1.0 puntos). La explicación es la redundancia del spam: los mensajes conservan marcadores \texttt{[NUM]}, códigos cortos, montos en libras y varias palabras gancho, de modo que alterar unas pocas palabras no basta para cambiar la decisión.
+
+\textbf{Entrenamiento aumentado (H2).} El aumento no redujo la caída de ningún sistema en ninguna variación ($p$ de Holm $=1.0$), por lo que H2 no se confirma. En DistilBERT, además, el aumento elevó el FPR sobre ham parafraseado de 1.1 a 3.8 puntos, lo que viola el criterio de H2: copiar mensajes variados en ambas clases no transfiere robustez entre familias de variación distintas y sí vuelve al modelo más propenso a marcar como spam los mensajes legítimos reescritos.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figuras/caidas_prueba.pdf}
+\caption{Caída de recall de spam en prueba por variación y sistema, sin aumento, con IC 95\% por bootstrap de familias. Izquierda: intensidad del protocolo; derecha: intensidad alta (exploratorio).}
+\label{fig:caidas}
+\end{figure}
+
+\textbf{Intensidad alta y paráfrasis.} Con 40--60\% de palabras alteradas, el orden se invierte: DistilBERT es el sistema más frágil ante la ofuscación (7.1 puntos en V2a, desviación de 3.1 entre semillas) y ante los errores ortográficos (5.4 en V1a), frente a 3.1--4.1 puntos de los sistemas léxicos, y sus intervalos excluyen el cero. El patrón se repitió en validación (6.8 y 6.1 puntos). La sustitución de sinónimos casi no lo afecta (1.0 en V3a). En las paráfrasis (V4), el recall apenas cambia, pero el FPR sobre ham parafraseado sube 2.0 puntos en M0 y 1.1 en DistilBERT (3.8 con aumento), mientras que M1 no cambia. La revisión manual de 50 paráfrasis alcanzó un acuerdo sustancial ($\kappa=0.61$, 82\%), pero ambos revisores consideraron que solo el 26\% conserva el significado, por lo que V4 debe leerse como una perturbación de registro más que como una paráfrasis fiel.
+
+\textbf{Análisis de errores.} Revisamos manualmente 56 errores en prueba (27 de DistilBERT, 26 del baseline y 3 de M1; 37 falsos negativos y 19 falsos positivos) y los agrupamos en ocho categorías (Tabla~\ref{tab:errores}). La categoría dominante (20 casos, 13 de DistilBERT) son variaciones que rompen las palabras gancho: separadores como \emph{m-s-g-s} o \emph{H.a.r.d.c.o.r.e} y homoglifos cirílicos fragmentan la palabra en subpalabras sueltas que el modelo no asocia con spam; en mensajes muy cortos, como \emph{88066 FROM 88066 LOST 3POUND HELP}, basta una palabra alterada. En sentido inverso, la ofuscación de mensajes legítimos produce falsos positivos (8 casos): \emph{ip4ds} o \emph{f0r} bastan para que el modelo asocie los dígitos dentro de palabras con spam. Los falsos negativos sobre mensajes originales son casi los mismos en los tres sistemas (6 de los 7 de DistilBERT también los comete el baseline): spam informativo o sin gancho comercial, fragmentos truncados en el corpus y al menos un caso de etiqueta dudosa. Esos errores dependen de los datos y no de la representación. Las paráfrasis fallan sobre todo por cambio de registro: \emph{Your bill at 3 is £33.65} se convierte en \emph{The charge at your account number 3 stands at £33.65}, que DistilBERT marca como spam con probabilidad 0.99.
+
+\begin{table}[t]
+\caption{Taxonomía de los 56 errores revisados en prueba (DistilBERT con la semilla 42).}
+\label{tab:errores}
+\centering\scriptsize
+\begin{tabularx}{\textwidth}{@{}l >{\raggedright\arraybackslash}X rrrl@{}}
+\toprule
+Cat. & Descripción & M0 & M1 & M2 & Tipo \\
+\midrule
+C1 & Spam sin señales típicas (informativo, muy corto o con texto basura) & 6 & 0 & 4 & FN \\
+C2 & Mensaje truncado o fragmento & 1 & 0 & 2 & FN \\
+C3 & Posible error de etiqueta & 1 & 0 & 1 & FN \\
+C4 & Variación que rompe palabras gancho del spam & 4 & 3 & 13 & FN \\
+C5 & Ruido de caracteres en ham interpretado como spam & 5 & 0 & 3 & FP \\
+C6 & Ham con vocabulario de servicios o comercial & 2 & 0 & 2 & FP \\
+C7 & Paráfrasis que cambia el registro (formal, financiero o suavizado) & 5 & 0 & 2 & FP/FN \\
+C8 & Jerga y abreviaturas SMS & 2 & 0 & 0 & FP \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%=====================================================================
 \section{Limitaciones y amenazas a la validez}
-\textit{[Se completa en la entrega final.]}
+%=====================================================================
+\textbf{Validez externa.} El corpus es de 2011, está en inglés y proviene sobre todo del Reino Unido y Singapur; el spam no equivale a phishing, y las variaciones sintéticas no representan a un adversario real que optimiza contra el filtro. \textbf{Validez de constructo.} V3 sustituye sinónimos sin desambiguar el sentido, y V4 aceptó solo el 26.5\% de las paráfrasis, de las cuales los revisores juzgaron fieles alrededor de un tercio; en prueba quedan 193 pares V4 (45 spam), con intervalos amplios. \textbf{Validez interna.} DistilBERT usa la proporción de aumento elegida para M1 y se reentrenó para la evaluación en prueba con las mismas semillas, lo que puede introducir una pequeña variación por no determinismo de la GPU; además, pudo ver este corpus público durante su preentrenamiento. El análisis de intensidad alta es exploratorio y no tiene corrección por comparaciones múltiples. \textbf{Conclusión estadística.} Con 98 mensajes de spam en prueba, una diferencia de un mensaje equivale a un punto de recall, por lo que el estudio solo detecta diferencias de varios puntos.
 
+%=====================================================================
 \section{Conclusiones y trabajo futuro}
-\textit{[Se completa en la entrega final.]}
+%=====================================================================
+Respondiendo a la pregunta de investigación: con alteraciones moderadas, la representación y el aumento apenas cambian la robustez, porque los tres sistemas conservan el recall gracias a la redundancia del spam; DistilBERT ofrece el mejor desempeño general, pero no es más robusto que el baseline léxico. Con alteraciones intensas a nivel de carácter es el más frágil, y el entrenamiento aumentado con otras familias de variación no protege y puede aumentar los falsos positivos ante textos reescritos por un modelo de lenguaje. Para un filtro real, esto sugiere medir el FPR sobre ham variado además del recall, y no confiar en el aumento genérico. Como trabajo futuro proponemos normalizar los caracteres antes de clasificar (Unicode NFKC, mapeo de homoglifos y eliminación de separadores internos), que neutralizaría la mayor parte de los errores de la categoría C4; evaluar modelos que operan sobre caracteres o bytes; usar corpus de smishing reales y recientes; y extender el estudio al español.
 
 \bibliographystyle{splncs04}
 \bibliography{referencias}
