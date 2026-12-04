@@ -1,0 +1,40 @@
+{
+  "configuracion_congelada": {
+    "C_M0": 1.0,
+    "C_M1": 0.1,
+    "p": {
+      "M0": 0.25,
+      "M1": 0.25
+    },
+    "M2_lr": 2e-05,
+    "M2_p": 0.25,
+    "semillas_M2": [
+      42,
+      123,
+      2026
+    ]
+  },
+  "conjuntos_prueba": {
+    "orig": 775,
+    "V1": 775,
+    "V2": 775,
+    "V3": 775,
+    "V4": 193,
+    "V1a": 775,
+    "V2a": 775,
+    "V3a": 775
+  },
+  "entorno": {
+    "fecha_utc": "2026-12-04T05:20:48+00:00",
+    "python": "3.13.16",
+    "plataforma": "Linux-6.6.159+-x86_64-with-glibc2.39",
+    "procesador": "x86_64",
+    "paquetes": {
+      "numpy": "2.5.3",
+      "pandas": "3.0.5",
+      "scikit-learn": "1.9.1",
+      "PyYAML": "6.0.3",
+      "requests": "2.34.2"
+    }
+  }
+}

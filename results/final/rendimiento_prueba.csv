@@ -1,0 +1,4 @@
+modelo,semillas,recall_spam,recall_spam_sd,precision_spam,precision_spam_sd,f1_spam,f1_spam_sd,f1_ham,f1_ham_sd,f1_macro,f1_macro_sd,fpr,fpr_sd,exactitud,exactitud_sd,cm_tn_s42,cm_fp_s42,cm_fn_s42,cm_tp_s42,recall_spam_ic_inferior,recall_spam_ic_superior,fpr_ic_inferior,fpr_ic_superior,f1_macro_ic_inferior,f1_macro_ic_superior
+M0,1,0.9184,0.0,0.9574,0.0,0.9375,0.0,0.9912,0.0,0.9643,0.0,0.0059,0.0,0.9845,0.0,673,4,8,90,0.8602,0.9677,0.0015,0.0119,0.9432,0.9832
+M1,1,0.9184,0.0,0.9783,0.0,0.9474,0.0,0.9926,0.0,0.97,0.0,0.003,0.0,0.9871,0.0,675,2,8,90,0.8614,0.9674,0.0,0.0074,0.9501,0.9862
+M2,3,0.9422,0.0118,0.9758,0.0232,0.9585,0.0099,0.9941,0.0015,0.9763,0.0057,0.0034,0.0034,0.9897,0.0026,676,1,7,91,0.875,0.975,0.0,0.0046,0.9576,0.9908
